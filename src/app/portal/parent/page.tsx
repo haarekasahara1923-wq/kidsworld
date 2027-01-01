@@ -55,6 +55,61 @@ export default function ParentHome() {
         <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.6)', marginTop: '2px' }}>Parent Portal</div>
       </div>
 
+      {/* Blinking Next Fee Installment Reminder */}
+      {children.some((c: any) => c.nextFeePromiseDate && Math.max(0, (c.totalFee || 0) - (c.paidFee || 0)) > 0) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <style>{`
+            @keyframes kwFeeBlink {
+              0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); border-color: rgba(251, 191, 36, 0.85); }
+              50% { opacity: 0.72; box-shadow: 0 0 22px 4px rgba(239, 68, 68, 0.45); border-color: rgba(248, 113, 113, 0.95); }
+            }
+          `}</style>
+          {children
+            .filter((c: any) => c.nextFeePromiseDate && Math.max(0, (c.totalFee || 0) - (c.paidFee || 0)) > 0)
+            .map((c: any) => {
+              const rem = Math.max(0, (c.totalFee || 0) - (c.paidFee || 0))
+              const dueStr = new Date(c.nextFeePromiseDate).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })
+              return (
+                <Link key={`rem-${c.id}`} href="/portal/parent/fees" style={{ textDecoration: 'none' }}>
+                  <div
+                    style={{
+                      background: 'linear-gradient(135deg, rgba(245,158,11,0.22), rgba(239,68,68,0.22))',
+                      border: '2px solid rgba(251,191,36,0.8)',
+                      borderRadius: '14px',
+                      padding: '14px 16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap',
+                      animation: 'kwFeeBlink 1.3s ease-in-out infinite',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontSize: '24px' }}>🔔</span>
+                      <div>
+                        <div style={{ fontSize: '13px', fontWeight: '800', color: '#fde047' }}>
+                          FEE REMINDER — {c.fullName}
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#fef2f2', marginTop: '2px' }}>
+                          Remaining Fee: <strong>₹{rem.toLocaleString('en-IN')}</strong> • Due Date: <strong>{dueStr}</strong>
+                        </div>
+                      </div>
+                    </div>
+                    <span style={{ fontSize: '11.5px', fontWeight: '800', color: 'white', background: 'rgba(239,68,68,0.85)', padding: '6px 12px', borderRadius: '8px' }}>
+                      View Fee Ledger →
+                    </span>
+                  </div>
+                </Link>
+              )
+            })}
+        </div>
+      )}
+
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
         <Link href="/portal/parent/children" style={{ textDecoration: 'none' }}>
           <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '14px', padding: '14px 8px', textAlign: 'center' }}>

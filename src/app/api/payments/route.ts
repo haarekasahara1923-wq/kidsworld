@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
 
     try {
         const body = await req.json()
-        const { studentId, feeId, amount, mode, reference, receivedBy, notes, date, distributeSiblings, siblingGroupId } = body
+        const { studentId, feeId, amount, mode, reference, receivedBy, notes, date, distributeSiblings, siblingGroupId, nextFeePromiseDate } = body
 
         if (!studentId || !amount) {
             return NextResponse.json({ error: 'Student ID and amount are required' }, { status: 400 })
@@ -119,7 +119,14 @@ export async function POST(req: NextRequest) {
             await tx.student.update({
                 where: { id: studentId },
                 data: {
-                    paidFee: { increment: parseFloat(amount) }
+                    paidFee: { increment: parseFloat(amount) },
+                    ...(nextFeePromiseDate !== undefined
+                        ? {
+                            nextFeePromiseDate: nextFeePromiseDate
+                                ? new Date(`${String(nextFeePromiseDate).slice(0, 10)}T12:00:00.000+05:30`)
+                                : null,
+                        }
+                        : {}),
                 }
             })
 

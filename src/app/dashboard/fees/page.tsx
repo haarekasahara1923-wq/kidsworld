@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
 import DateInput from '@/components/DateInput'
 import { formatCurrency } from '@/lib/utils'
@@ -24,6 +25,7 @@ interface Student {
     hasSiblings?: boolean
     siblingsCount?: number
     siblingGroupId?: string | null
+    nextFeePromiseDate?: string | null
 }
 
 interface DepositModal {
@@ -34,6 +36,7 @@ interface DepositModal {
     paymentMode: string
     processing: boolean
     distributeSiblings?: boolean
+    nextFeePromiseDate: string
 }
 
 interface SiblingMember {
@@ -199,7 +202,27 @@ export default function FeesPage() {
         date: '',
         paymentMode: 'CASH',
         processing: false,
+        nextFeePromiseDate: '',
     })
+
+    const updatePromiseDate = async (studentId: string, nextDate: string) => {
+        if (!token) return
+        try {
+            const res = await fetch('/api/students', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ id: studentId, nextFeePromiseDate: nextDate || null }),
+            })
+            const data = await res.json()
+            if (data.success) {
+                setStudents(prev => prev.map(s => s.id === studentId ? { ...s, nextFeePromiseDate: nextDate || null } : s))
+                setToast(nextDate ? `📅 Next fee promise date saved (${formatDateDDMMYYYY(nextDate)})` : '📅 Next fee promise date cleared')
+                setTimeout(() => setToast(''), 3000)
+            }
+        } catch {
+            alert('Failed to update next fee promise date')
+        }
+    }
 
     // Collective Sibling Deposit Modal
     const [collectiveDepositModal, setCollectiveDepositModal] = useState({
@@ -298,6 +321,7 @@ export default function FeesPage() {
             paymentMode: paymentMode,
             processing: false,
             distributeSiblings: hasSiblings,
+            nextFeePromiseDate: selectedStudentForFees?.nextFeePromiseDate ? String(selectedStudentForFees.nextFeePromiseDate).slice(0, 10) : '',
         })
     }
 
@@ -375,6 +399,7 @@ export default function FeesPage() {
                         mode,
                         date,
                         notes: `Fee Deposit – ${fee.notes || 'Installment'}`,
+                        nextFeePromiseDate: depositModal.nextFeePromiseDate || null,
                     })
                 })
                 const data = await res.json()
@@ -550,6 +575,13 @@ export default function FeesPage() {
                     <p className="page-subtitle">Track and manage student fees</p>
                 </div>
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <Link
+                        href="/dashboard/fees/due-list"
+                        className="btn btn-orange"
+                        style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', padding: '9px 14px', fontWeight: '700', textDecoration: 'none' }}
+                    >
+                        <span>📅</span> Due Fee List
+                    </Link>
                     <button
                         onClick={openBulkReceiptsModal}
                         className="btn btn-primary"
@@ -653,13 +685,14 @@ export default function FeesPage() {
                                     <th>Paid</th>
                                     <th>Pending</th>
                                     <th>Payment %</th>
+                                    <th>Next Fee Date</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {getCurrentList().length === 0 ? (
                                     <tr>
-                                        <td colSpan={8} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                                        <td colSpan={9} style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
                                             {searchQuery
                                                 ? `🔍 No students found matching "${searchQuery}" by Scholar No. or Student Name`
                                                 : 'No students in this list.'}
@@ -729,6 +762,32 @@ export default function FeesPage() {
                                                         </div>
                                                         <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-secondary)', minWidth: '32px' }}>{pct}%</span>
                                                     </div>
+                                                </td>
+                                                <td>
+                                                    {pending > 0 ? (
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                            <input
+                                                                type="date"
+                                                                className="input"
+                                                                value={s.nextFeePromiseDate ? String(s.nextFeePromiseDate).slice(0, 10) : ''}
+                                                                onChange={e => updatePromiseDate(s.id, e.target.value)}
+                                                                style={{ padding: '5px 8px', fontSize: '11.5px', minWidth: '130px', colorScheme: 'dark' }}
+                                                                title="Next Installment Promise Date (Parent Portal Reminder)"
+                                                            />
+                                                            {s.nextFeePromiseDate && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => updatePromiseDate(s.id, '')}
+                                                                    title="Clear date"
+                                                                    style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', borderRadius: '6px', padding: '4px 6px', fontSize: '10px', cursor: 'pointer' }}
+                                                                >
+                                                                    ✕
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>—</span>
+                                                    )}
                                                 </td>
                                                 <td>
                                                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -1294,6 +1353,20 @@ export default function FeesPage() {
                                     <option value="CARD">💳 Card</option>
                                     <option value="ONLINE">🌐 Online</option>
                                 </select>
+                            </div>
+
+                            {/* Next Installment Promise Date */}
+                            <div>
+                                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '6px', color: '#fbbf24' }}>
+                                    📅 Next Installment / Promise Date (Parent Portal Reminder)
+                                </label>
+                                <input
+                                    type="date"
+                                    className="input"
+                                    value={depositModal.nextFeePromiseDate}
+                                    onChange={e => setDepositModal(prev => ({ ...prev, nextFeePromiseDate: e.target.value }))}
+                                    style={{ colorScheme: 'dark' }}
+                                />
                             </div>
 
                             {/* Receipt note */}

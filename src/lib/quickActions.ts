@@ -145,6 +145,14 @@ export const ALL_QUICK_ACTIONS: QuickActionDef[] = [
     shadow: 'rgba(245,158,11,0.28)',
   },
   {
+    href: '/dashboard/fees/due-list',
+    icon: '📅',
+    label: 'Due Fee List',
+    color: '#fb923c',
+    gradient: 'linear-gradient(135deg, rgba(249,115,22,0.24), rgba(236,72,153,0.08))',
+    shadow: 'rgba(249,115,22,0.28)',
+  },
+  {
     href: '/dashboard/reports/fee-ledger',
     icon: '📒',
     label: 'Fee Ledger',

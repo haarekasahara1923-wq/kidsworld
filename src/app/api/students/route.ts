@@ -272,7 +272,8 @@ export async function PATCH(req: NextRequest) {
             id, fullName, phone, courseId, batchId, status, fatherName, motherName, parentPhone, email, 
             totalFee, previousDueFee, admissionDate, notes, scholarNo, dob, dobInWords, gender, caste, medium, 
             aadhaarNo, samagraId, penId, aparId, bankName, bankAccountNo, ifsc, subjectGroup, photo,
-            aadhaarFront, aadhaarBack, samagraIdDoc, aparIdDoc, penIdDoc, bankPassbook, scholarshipScheme
+            aadhaarFront, aadhaarBack, samagraIdDoc, aparIdDoc, penIdDoc, bankPassbook, scholarshipScheme,
+            nextFeePromiseDate
         } = body
 
         if (!id) return NextResponse.json({ error: 'Student ID is required' }, { status: 400 })
@@ -363,6 +364,9 @@ export async function PATCH(req: NextRequest) {
                 penIdDoc: penIdDoc !== undefined ? penIdDoc : undefined,
                 bankPassbook: bankPassbook !== undefined ? bankPassbook : undefined,
                 scholarshipScheme: scholarshipScheme !== undefined ? (scholarshipScheme || '') : undefined,
+                nextFeePromiseDate: nextFeePromiseDate !== undefined
+                    ? (nextFeePromiseDate ? new Date(`${String(nextFeePromiseDate).slice(0, 10)}T12:00:00.000+05:30`) : null)
+                    : undefined,
             },
             include: {
                 course: { select: { name: true, subjects: true } },

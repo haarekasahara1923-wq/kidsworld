@@ -38,6 +38,7 @@ const navItems = [
     {
         group: 'FINANCE', items: [
             { href: '/dashboard/fees', icon: '💰', label: 'Fee Management' },
+            { href: '/dashboard/fees/due-list', icon: '📅', label: 'Due Fee List' },
             { href: '/dashboard/reports/fee-ledger', icon: '📒', label: 'Fee Ledger' },
             { href: '/dashboard/payments', icon: '💳', label: 'Payments / Receipts' },
             { href: '/dashboard/expenses', icon: '📉', label: 'Expenses' },
@@ -77,6 +78,7 @@ const adminOperationNav = [
     {
         group: 'FINANCE', items: [
             { href: '/dashboard/fees', icon: '💰', label: 'Fee Management' },
+            { href: '/dashboard/fees/due-list', icon: '📅', label: 'Due Fee List' },
             { href: '/dashboard/reports/fee-ledger', icon: '📒', label: 'Fee Ledger' },
             { href: '/dashboard/payments', icon: '💳', label: 'Payments' },
         ]
@@ -596,6 +598,7 @@ function DashboardHeader({
             '/dashboard/mock-tests': 'Mock Tests',
             '/dashboard/ai-tools': 'AI Tools',
             '/dashboard/fees': 'Fee Management',
+            '/dashboard/fees/due-list': 'Due Fee List',
             '/dashboard/payments': 'Payments',
             '/dashboard/expenses': 'Expenses',
             '/dashboard/teachers': 'Teachers & Staff',
