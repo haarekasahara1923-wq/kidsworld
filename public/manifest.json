@@ -1,0 +1,40 @@
+{
+  "name": "Kids World School",
+  "short_name": "Kids World",
+  "description": "Kids World School - Complete School Management System & Portal",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#0a1208",
+  "theme_color": "#1a5c38",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Students",
+      "url": "/dashboard/students",
+      "icons": [{ "src": "/icons/icon-512.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Add Student",
+      "url": "/dashboard/students/add",
+      "icons": [{ "src": "/icons/icon-512.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Fees",
+      "url": "/dashboard/fees",
+      "icons": [{ "src": "/icons/icon-512.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Attendance",
+      "url": "/dashboard/attendance",
+      "icons": [{ "src": "/icons/icon-512.png", "sizes": "512x512" }]
+    }
+  ]
+}
