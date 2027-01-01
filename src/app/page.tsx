@@ -3,33 +3,33 @@ import Link from 'next/link'
 import { useState } from 'react'
 
 const features = [
-  { icon: '👨‍🎓', title: 'Student Management', desc: 'Admissions, profiles, class management with digital records & ID cards', color: '#8b5cf6' },
-  { icon: '💰', title: 'Fee Collection', desc: 'Installment plans, UPI/Cash/Bank receipts with automated reminders', color: '#6366f1' },
-  { icon: '📊', title: 'Live Analytics', desc: 'Real-time revenue, attendance & academic performance dashboards', color: '#7c3aed' },
-  { icon: '📝', title: 'Exams & Tests', desc: 'MCQ + descriptive tests, auto evaluation, rank & digital report cards', color: '#4f46e5' },
-  { icon: '✅', title: 'Attendance System', desc: 'Daily class attendance, bulk marking, instant parent WhatsApp alerts', color: '#8b5cf6' },
-  { icon: '🤖', title: 'AI Question Generator', desc: 'Generate MCQs & descriptive questions for any subject instantly', color: '#6366f1' },
-  { icon: '💬', title: 'WhatsApp Automation', desc: 'Fee reminders, attendance alerts & notices via WhatsApp', color: '#25d366' },
-  { icon: '📈', title: 'Lead / Enquiry CRM', desc: 'Enquiries, follow-ups, conversion tracking & pipeline analytics', color: '#7c3aed' },
-  { icon: '👩‍🏫', title: 'Teacher Portal', desc: 'Staff profiles, homework, attendance & salary management', color: '#4f46e5' },
-  { icon: '💼', title: 'Expense Tracking', desc: 'Rent, salary, utilities & operational expenses with P&L reports', color: '#8b5cf6' },
-  { icon: '🚌', title: 'Transport Management', desc: 'Vehicle tracking, route management & driver coordination', color: '#6366f1' },
-  { icon: '🔒', title: 'Role-Based Access', desc: 'Admin, Teacher, Student, Parent & Driver — 5 dedicated portals', color: '#7c3aed' },
+  { icon: '👨‍🎓', title: 'Student Management', desc: 'Admissions, profiles, class management with digital records & ID cards', color: '#3b82f6' },
+  { icon: '💰', title: 'Fee Collection', desc: 'Installment plans, UPI/Cash/Bank receipts with automated reminders', color: '#f59e0b' },
+  { icon: '📊', title: 'Live Analytics', desc: 'Real-time revenue, attendance & academic performance dashboards', color: '#a855f7' },
+  { icon: '📝', title: 'Exams & Tests', desc: 'MCQ + descriptive tests, auto evaluation, rank & digital report cards', color: '#ec4899' },
+  { icon: '✅', title: 'Attendance System', desc: 'Daily class attendance, bulk marking, instant parent WhatsApp alerts', color: '#06b6d4' },
+  { icon: '🤖', title: 'AI Question Generator', desc: 'Generate MCQs & descriptive questions for any subject instantly', color: '#f43f5e' },
+  { icon: '💬', title: 'WhatsApp Automation', desc: 'Fee reminders, attendance alerts & notices via WhatsApp', color: '#10b981' },
+  { icon: '📈', title: 'Lead / Enquiry CRM', desc: 'Enquiries, follow-ups, conversion tracking & pipeline analytics', color: '#8b5cf6' },
+  { icon: '👩‍🏫', title: 'Teacher Portal', desc: 'Staff profiles, homework, attendance & salary management', color: '#fb923c' },
+  { icon: '💼', title: 'Expense Tracking', desc: 'Rent, salary, utilities & operational expenses with P&L reports', color: '#ef4444' },
+  { icon: '🚌', title: 'Transport Management', desc: 'Vehicle tracking, route management & driver coordination', color: '#14b8a6' },
+  { icon: '🔒', title: 'Role-Based Access', desc: 'Admin, Teacher, Student, Parent & Driver — 5 dedicated portals', color: '#6366f1' },
 ]
 
 const roles = [
-  { icon: '👑', title: 'School Admin', desc: 'Complete control — students, fees, reports, staff & settings' },
-  { icon: '👩‍🏫', title: 'Teachers & Staff', desc: 'Attendance, homework, exam marking & class management' },
-  { icon: '👨‍🎓', title: 'Students', desc: 'Results, attendance, notices, homework & fee status' },
-  { icon: '👨‍👩‍👧', title: 'Parents', desc: "Ward's progress, attendance, fees & instant school notifications" },
-  { icon: '🚌', title: 'Bus Driver', desc: 'Route updates, transport logs & pickup/drop management' },
+  { icon: '👑', title: 'School Admin', desc: 'Complete control — students, fees, reports, staff & settings', color: '#f59e0b' },
+  { icon: '👩‍🏫', title: 'Teachers & Staff', desc: 'Attendance, homework, exam marking & class management', color: '#ec4899' },
+  { icon: '👨‍🎓', title: 'Students', desc: 'Results, attendance, notices, homework & fee status', color: '#3b82f6' },
+  { icon: '👨‍👩‍👧', title: 'Parents', desc: "Ward's progress, attendance, fees & instant school notifications", color: '#10b981' },
+  { icon: '🚌', title: 'Bus Driver', desc: 'Route updates, transport logs & pickup/drop management', color: '#06b6d4' },
 ]
 
 export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
-    <div style={{ minHeight: '100vh', background: '#06040e', color: 'white', fontFamily: "'Inter', sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(180deg, #090d1a 0%, #0d1326 50%, #090d1a 100%)', color: 'white', fontFamily: "'Inter', sans-serif" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
         * { box-sizing: border-box; }
@@ -43,11 +43,11 @@ export default function LandingPage() {
         .feature-card { transition: all 0.3s ease; }
         .feature-card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(139,92,246,0.15); }
         .school-badge { 
-          background: linear-gradient(90deg, #8b5cf6, #a78bfa, #6366f1, #8b5cf6);
+          background: linear-gradient(90deg, #38bdf8, #818cf8, #ec4899, #f59e0b, #38bdf8);
           background-size: 200% auto;
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
-          animation: shimmer 3s linear infinite;
+          animation: shimmer 3.5s linear infinite;
         }
       `}</style>
 
@@ -77,8 +77,8 @@ export default function LandingPage() {
         </div>
 
         <div className="hide-mobile" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <Link href="/login" style={{ padding: '8px 20px', fontSize: '13px', fontWeight: '600', background: 'rgba(139,92,246,0.1)', color: '#c4b5fd', borderRadius: '8px', textDecoration: 'none', border: '1px solid rgba(139,92,246,0.3)' }}>Login</Link>
-          <Link href="/school-signup" style={{ padding: '9px 20px', fontSize: '13px', fontWeight: '700', background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: 'white', borderRadius: '8px', textDecoration: 'none', boxShadow: '0 4px 20px rgba(139,92,246,0.35)' }}>🏫 School Signup</Link>
+          <Link href="/login" style={{ padding: '8px 20px', fontSize: '13px', fontWeight: '700', background: 'linear-gradient(135deg, rgba(6,182,212,0.18), rgba(59,130,246,0.18))', color: '#67e8f9', borderRadius: '10px', textDecoration: 'none', border: '1px solid rgba(34,211,238,0.4)' }}>🔑 Login</Link>
+          <Link href="/school-signup" style={{ padding: '9px 20px', fontSize: '13px', fontWeight: '700', background: 'linear-gradient(135deg, #6366f1, #ec4899)', color: 'white', borderRadius: '10px', textDecoration: 'none', boxShadow: '0 4px 20px rgba(236,72,153,0.35)' }}>🏫 School Signup</Link>
         </div>
 
         <button className="show-mobile" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -122,8 +122,8 @@ export default function LandingPage() {
           </p>
 
           <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginBottom: '32px' }}>
-            <Link href="/school-signup" style={{ padding: '14px 36px', fontSize: '15px', fontWeight: '700', background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: 'white', borderRadius: '12px', textDecoration: 'none', boxShadow: '0 8px 32px rgba(139,92,246,0.4)', border: '1px solid rgba(139,92,246,0.4)' }}>🏫 School Portal Setup</Link>
-            <Link href="/login" style={{ padding: '14px 32px', fontSize: '15px', fontWeight: '600', background: 'rgba(255,255,255,0.06)', color: 'white', borderRadius: '12px', textDecoration: 'none', border: '1px solid rgba(255,255,255,0.12)' }}>🔑 Login →</Link>
+            <Link href="/school-signup" style={{ padding: '14px 36px', fontSize: '15px', fontWeight: '700', background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%)', color: 'white', borderRadius: '12px', textDecoration: 'none', boxShadow: '0 8px 32px rgba(236,72,153,0.35)', border: '1px solid rgba(255,255,255,0.2)' }}>🏫 School Portal Setup</Link>
+            <Link href="/login" style={{ padding: '14px 32px', fontSize: '15px', fontWeight: '700', background: 'linear-gradient(135deg, #06b6d4, #2563eb)', color: 'white', borderRadius: '12px', textDecoration: 'none', boxShadow: '0 8px 26px rgba(6,182,212,0.3)', border: '1px solid rgba(255,255,255,0.2)' }}>🔑 Login →</Link>
           </div>
 
           <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
@@ -216,10 +216,10 @@ export default function LandingPage() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
             {roles.map(r => (
-              <div key={r.title} className="feature-card" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(139,92,246,0.15)', borderRadius: '16px', padding: '24px 20px', textAlign: 'center' }}>
+              <div key={r.title} className="feature-card" style={{ background: `linear-gradient(145deg, ${r.color}18, rgba(255,255,255,0.02))`, border: `1px solid ${r.color}38`, borderRadius: '16px', padding: '24px 20px', textAlign: 'center', boxShadow: `0 8px 24px ${r.color}14` }}>
                 <div style={{ fontSize: '36px', marginBottom: '12px' }}>{r.icon}</div>
-                <div style={{ fontSize: '14px', fontWeight: '700', marginBottom: '8px' }}>{r.title}</div>
-                <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)', lineHeight: '1.6' }}>{r.desc}</div>
+                <div style={{ fontSize: '14px', fontWeight: '700', marginBottom: '8px', color: 'white' }}>{r.title}</div>
+                <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.55)', lineHeight: '1.6' }}>{r.desc}</div>
               </div>
             ))}
           </div>

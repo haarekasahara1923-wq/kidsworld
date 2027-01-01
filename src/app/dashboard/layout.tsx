@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
 import { hasFeature, NAV_FEATURE_MAP, PlanFeatures } from '@/lib/planLimits'
 import AIGeneratorModal from '@/components/AIGeneratorModal'
+import { getFavoriteHrefs, toggleFavoriteHref, getQuickActionDef, FAVORITES_EVENT } from '@/lib/quickActions'
 
 const navItems = [
     {
@@ -126,11 +127,26 @@ const getNavForRole = (role: string) => {
     return navItems
 }
 
-function DashboardSidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+function DashboardSidebar({
+    open,
+    onClose,
+    collapsed,
+    onToggleCollapse,
+    favoriteHrefs,
+    onToggleFavorite,
+}: {
+    open: boolean
+    onClose: () => void
+    collapsed: boolean
+    onToggleCollapse: () => void
+    favoriteHrefs: string[]
+    onToggleFavorite: (href: string) => void
+}) {
     const pathname = usePathname()
     const { user, tenant, token, logout } = useAuth()
     const isSuperAdmin = user?.role === 'SUPER_ADMIN'
     const allNavItems = getNavForRole(user?.role || 'COACHING_ADMIN')
+    const touchStartX = useRef<number | null>(null)
 
     return (
         <>
@@ -147,7 +163,32 @@ function DashboardSidebar({ open, onClose }: { open: boolean; onClose: () => voi
                     className="hide-desktop" 
                 />
             )}
-            <aside className={`sidebar ${open ? 'open' : ''}`} style={{ zIndex: 2001 }}>
+            {collapsed && (
+                <button
+                    onClick={onToggleCollapse}
+                    className="sidebar-reopen-tab hide-mobile"
+                    title="Slide Sidebar In"
+                    aria-label="Show Sidebar"
+                >
+                    <span>❯</span>
+                    <span style={{ fontSize: '9px', writingMode: 'vertical-rl', textOrientation: 'mixed', letterSpacing: '1px' }}>MENU</span>
+                </button>
+            )}
+            <aside
+                className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}
+                style={{ zIndex: 2001 }}
+                onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX }}
+                onTouchEnd={(e) => {
+                    if (touchStartX.current !== null) {
+                        const dx = e.changedTouches[0].clientX - touchStartX.current
+                        if (dx < -60) {
+                            onClose()
+                            if (!collapsed) onToggleCollapse()
+                        }
+                        touchStartX.current = null
+                    }
+                }}
+            >
                 {/* Logo & Close Button */}
                 <div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 14px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -156,11 +197,34 @@ function DashboardSidebar({ open, onClose }: { open: boolean; onClose: () => voi
                         </div>
                         <div>
                             <div style={{ fontSize: '13px', fontWeight: '800', color: 'white' }}>{tenant?.name || 'Kids World School'}</div>
-                            <div style={{ fontSize: '10px', color: '#10b981', fontWeight: '700', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontSize: '10px', color: '#38bdf8', fontWeight: '700', maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {isSuperAdmin ? '⚡ SUPER ADMIN PORTAL' : (tenant?.name || 'School Management')}
                             </div>
                         </div>
                     </div>
+                    <button
+                        onClick={onToggleCollapse}
+                        className="hide-mobile"
+                        style={{
+                            background: 'linear-gradient(135deg, rgba(99,102,241,0.2), rgba(236,72,153,0.15))',
+                            border: '1px solid rgba(129,140,248,0.35)',
+                            color: '#e2e8f0',
+                            borderRadius: '8px',
+                            width: '30px',
+                            height: '30px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            fontSize: '13px',
+                            padding: 0,
+                            flexShrink: 0,
+                        }}
+                        title="Slide left to hide sidebar"
+                        aria-label="Hide sidebar"
+                    >
+                        ◀
+                    </button>
                     <button 
                         onClick={onClose}
                         className="hide-desktop"
@@ -193,22 +257,71 @@ function DashboardSidebar({ open, onClose }: { open: boolean; onClose: () => voi
 
                 {/* Nav */}
                 <nav className="sidebar-nav" style={{ paddingBottom: '20px' }}>
+                    {isSuperAdmin && (
+                        <div style={{ margin: '4px 6px 8px', padding: '7px 10px', borderRadius: '10px', background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(236,72,153,0.08))', border: '1px solid rgba(245,158,11,0.25)', fontSize: '10.5px', color: '#fde68a', lineHeight: 1.4 }}>
+                            ★ Star items to show as <strong>Quick Actions</strong> on Home
+                        </div>
+                    )}
                     {allNavItems.map((group: any) => (
                         <div key={group.group}>
                             <div className="sidebar-section-title">{group.group}</div>
-                            {group.items.map((item: any) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className={`nav-item ${pathname === item.href ? 'active' : ''}`}
-                                    onClick={onClose}
-                                >
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
-                                        <span style={{ fontSize: '16px' }}>{item.icon}</span>
-                                        <span>{item.label}</span>
-                                    </div>
-                                </Link>
-                            ))}
+                            {group.items.map((item: any) => {
+                                const actionDef = getQuickActionDef(item.href)
+                                const isFav = favoriteHrefs.includes(item.href)
+                                const canPin = isSuperAdmin && item.href !== '/dashboard'
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className={`nav-item ${pathname === item.href ? 'active' : ''}`}
+                                        onClick={onClose}
+                                    >
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+                                            <span style={{
+                                                fontSize: '14px',
+                                                width: '26px',
+                                                height: '26px',
+                                                borderRadius: '8px',
+                                                background: `${actionDef.color}22`,
+                                                border: `1px solid ${actionDef.color}40`,
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                flexShrink: 0,
+                                            }}>{item.icon}</span>
+                                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
+                                        </div>
+                                        {canPin && (
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.preventDefault()
+                                                    e.stopPropagation()
+                                                    onToggleFavorite(item.href)
+                                                }}
+                                                title={isFav ? 'Remove from Quick Actions' : 'Add to Quick Actions'}
+                                                style={{
+                                                    background: isFav ? 'rgba(250, 204, 21, 0.18)' : 'transparent',
+                                                    border: isFav ? '1px solid rgba(250, 204, 21, 0.4)' : '1px solid transparent',
+                                                    color: isFav ? '#facc15' : 'rgba(148, 163, 184, 0.45)',
+                                                    borderRadius: '6px',
+                                                    width: '24px',
+                                                    height: '24px',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    cursor: 'pointer',
+                                                    fontSize: '13px',
+                                                    flexShrink: 0,
+                                                    padding: 0,
+                                                }}
+                                            >
+                                                {isFav ? '★' : '☆'}
+                                            </button>
+                                        )}
+                                    </Link>
+                                )
+                            })}
                         </div>
                     ))}
 
@@ -454,7 +567,17 @@ function SuperAdminSwitcher({ token, isDrawer = false, onSwitched }: { token: st
     )
 }
 
-function DashboardHeader({ onMenuClick, onAiOpen }: { onMenuClick: () => void; onAiOpen: () => void }) {
+function DashboardHeader({
+    onMenuClick,
+    onAiOpen,
+    sidebarCollapsed,
+    onToggleCollapse,
+}: {
+    onMenuClick: () => void
+    onAiOpen: () => void
+    sidebarCollapsed: boolean
+    onToggleCollapse: () => void
+}) {
     const pathname = usePathname()
     const { tenant, user, token } = useAuth()
 
@@ -486,8 +609,32 @@ function DashboardHeader({ onMenuClick, onAiOpen }: { onMenuClick: () => void; o
     }
 
     return (
-        <header className="header" style={{ padding: '0 12px' }}>
+        <header className={`header ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`} style={{ padding: '0 12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flexShrink: 0 }}>
+                {/* Desktop Slide Sidebar Toggle */}
+                <button
+                    onClick={onToggleCollapse}
+                    className="hide-mobile"
+                    style={{
+                        background: 'linear-gradient(135deg, rgba(99,102,241,0.18), rgba(6,182,212,0.15))',
+                        border: '1px solid rgba(129,140,248,0.35)',
+                        color: 'var(--text-primary)',
+                        cursor: 'pointer',
+                        fontSize: '15px',
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '10px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: 0,
+                        flexShrink: 0,
+                    }}
+                    title={sidebarCollapsed ? 'Show Sidebar' : 'Hide Sidebar'}
+                    aria-label="Toggle Sidebar"
+                >
+                    {sidebarCollapsed ? '☰' : '◀'}
+                </button>
                 {/* Mobile Hamburger Menu Button */}
                 <button 
                     onClick={onMenuClick} 
@@ -522,7 +669,7 @@ function DashboardHeader({ onMenuClick, onAiOpen }: { onMenuClick: () => void; o
                 <button
                     onClick={onAiOpen}
                     className="btn btn-primary ai-btn hide-mobile"
-                    style={{ background: 'linear-gradient(135deg, #1a5c38 0%, #0f3d26 100%)', border: 'none', gap: '6px', padding: '8px 14px', fontSize: '13px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', whiteSpace: 'nowrap' }}
+                    style={{ background: 'linear-gradient(135deg, #6366f1 0%, #ec4899 100%)', border: 'none', gap: '6px', padding: '8px 14px', fontSize: '13px', borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold', whiteSpace: 'nowrap' }}
                 >
                     ✨ AI Assistant
                 </button>
@@ -600,11 +747,46 @@ function DashboardHeader({ onMenuClick, onAiOpen }: { onMenuClick: () => void; o
 
 function DashboardShell({ children }: { children: React.ReactNode }) {
     const [sidebarOpen, setSidebarOpen] = useState(false)
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
     const [aiModalOpen, setAiModalOpen] = useState(false)
     const [quickActionsOpen, setQuickActionsOpen] = useState(false)
-    const { user, token, isLoading, logout } = useAuth()
+    const { user, tenant, token, isLoading, logout } = useAuth()
+    const [favoriteHrefs, setFavoriteHrefs] = useState<string[]>([])
+    const edgeTouchStartX = useRef<number | null>(null)
     const router = useRouter()
     const pathname = usePathname()
+
+    useEffect(() => {
+        try {
+            if (localStorage.getItem('kw_sidebar_collapsed') === '1') {
+                setSidebarCollapsed(true)
+            }
+        } catch {}
+    }, [])
+
+    useEffect(() => {
+        setFavoriteHrefs(getFavoriteHrefs(tenant?.id))
+        const onFavUpdate = (e: Event) => {
+            const detail = (e as CustomEvent<string[]>).detail
+            if (Array.isArray(detail)) setFavoriteHrefs(detail)
+            else setFavoriteHrefs(getFavoriteHrefs(tenant?.id))
+        }
+        window.addEventListener(FAVORITES_EVENT, onFavUpdate)
+        return () => window.removeEventListener(FAVORITES_EVENT, onFavUpdate)
+    }, [tenant?.id])
+
+    const handleToggleCollapse = useCallback(() => {
+        setSidebarCollapsed(prev => {
+            const next = !prev
+            try { localStorage.setItem('kw_sidebar_collapsed', next ? '1' : '0') } catch {}
+            return next
+        })
+    }, [])
+
+    const handleToggleFavorite = useCallback((href: string) => {
+        const next = toggleFavoriteHref(href, tenant?.id)
+        setFavoriteHrefs(next)
+    }, [tenant?.id])
 
     useEffect(() => {
         if (!isLoading && !user) {
@@ -644,22 +826,43 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
     if (!user) return null
 
-    const quickActionLinks = [
-        { href: '/dashboard/students/add', label: 'Add Student', icon: '➕', color: '#10b981' },
-        { href: '/dashboard/fees', label: 'Collect Fee', icon: '💰', color: '#f59e0b' },
-        { href: '/dashboard/attendance', label: 'Attendance', icon: '✅', color: '#6366f1' },
-        { href: '/dashboard/students/tc', label: 'Generate TC', icon: '📄', color: '#ec4899' },
-        { href: '/dashboard/reports/fee-ledger', label: 'Fee Ledger', icon: '📒', color: '#3b82f6' },
-        { href: '/dashboard/teachers', label: 'Teachers', icon: '👩‍🏫', color: '#8b5cf6' },
-        { href: '/dashboard/transport', label: 'Transport', icon: '🚌', color: '#14b8a6' },
-        { href: '/dashboard/super-admin/manage-admins', label: 'Manage Admins', icon: '👥', color: '#f97316' },
-    ]
+    const quickActionLinks = favoriteHrefs.map(getQuickActionDef)
 
     return (
-        <div>
-            <DashboardSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-            <DashboardHeader onMenuClick={() => setSidebarOpen(!sidebarOpen)} onAiOpen={() => setAiModalOpen(true)} />
-            <main className="main-content" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+        <div
+            onTouchStart={(e) => {
+                if (e.touches[0].clientX < 32) {
+                    edgeTouchStartX.current = e.touches[0].clientX
+                } else {
+                    edgeTouchStartX.current = null
+                }
+            }}
+            onTouchEnd={(e) => {
+                if (edgeTouchStartX.current !== null) {
+                    const dx = e.changedTouches[0].clientX - edgeTouchStartX.current
+                    if (dx > 50) {
+                        setSidebarOpen(true)
+                        if (sidebarCollapsed) handleToggleCollapse()
+                    }
+                    edgeTouchStartX.current = null
+                }
+            }}
+        >
+            <DashboardSidebar
+                open={sidebarOpen}
+                onClose={() => setSidebarOpen(false)}
+                collapsed={sidebarCollapsed}
+                onToggleCollapse={handleToggleCollapse}
+                favoriteHrefs={favoriteHrefs}
+                onToggleFavorite={handleToggleFavorite}
+            />
+            <DashboardHeader
+                onMenuClick={() => setSidebarOpen(!sidebarOpen)}
+                onAiOpen={() => setAiModalOpen(true)}
+                sidebarCollapsed={sidebarCollapsed}
+                onToggleCollapse={handleToggleCollapse}
+            />
+            <main className={`main-content ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`} style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
                 <div className="page-content fade-in" style={{ paddingBottom: '90px' }}>
                     {children}
                 </div>
@@ -685,8 +888,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                         style={{
                             width: '100%',
                             maxWidth: '520px',
-                            background: '#111a0e',
-                            borderTop: '2px solid rgba(26,92,56,0.4)',
+                            background: 'var(--surface)',
+                            borderTop: '2px solid rgba(99,102,241,0.45)',
                             borderRadius: '24px 24px 0 0',
                             padding: '20px 16px calc(24px + env(safe-area-inset-bottom, 0px))',
                             boxShadow: '0 -10px 40px rgba(0,0,0,0.7)',
@@ -760,9 +963,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                     right: 0,
                     width: '100%',
                     zIndex: 1000,
-                    background: 'rgba(17, 26, 14, 0.96)',
+                    background: 'rgba(17, 24, 44, 0.96)',
                     backdropFilter: 'blur(20px)',
-                    borderTop: '1px solid rgba(26, 92, 56, 0.35)',
+                    borderTop: '1px solid rgba(99, 102, 241, 0.35)',
                     paddingBottom: 'env(safe-area-inset-bottom, 0px)',
                     boxShadow: '0 -4px 25px rgba(0,0,0,0.6)',
                     height: '62px',

@@ -122,7 +122,7 @@ export default function SchoolSignupPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#080614', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', fontFamily: "'Inter', sans-serif" }}>
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #090d1a 0%, #111936 50%, #090d1a 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', fontFamily: "'Inter', sans-serif" }}>
 
       {/* LIMIT REACHED BAN POPUP */}
       {limitReached && (
@@ -347,7 +347,7 @@ export default function SchoolSignupPage() {
                   ← Back
                 </button>
                 <button type="submit" disabled={loading}
-                  style={{ flex: 2, padding: '13px', background: loading ? 'rgba(139,92,246,0.5)' : 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: 'white', border: 'none', borderRadius: '12px', fontSize: '14px', fontWeight: '700', cursor: loading ? 'not-allowed' : 'pointer', boxShadow: loading ? 'none' : '0 4px 20px rgba(139,92,246,0.35)' }}>
+                  style={{ flex: 2, padding: '13px', background: loading ? 'rgba(99,102,241,0.5)' : 'linear-gradient(135deg, #6366f1 0%, #ec4899 100%)', color: 'white', border: 'none', borderRadius: '12px', fontSize: '14px', fontWeight: '700', cursor: loading ? 'not-allowed' : 'pointer', boxShadow: loading ? 'none' : '0 6px 24px rgba(236,72,153,0.38)' }}>
                   {loading ? '🔄 Creating School...' : '🚀 Launch My School Portal'}
                 </button>
               </div>

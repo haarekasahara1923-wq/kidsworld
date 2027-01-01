@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import Link from 'next/link'
+import { getFavoriteHrefs, toggleFavoriteHref, getQuickActionDef, FAVORITES_EVENT } from '@/lib/quickActions'
 
 export default function AdminDashboard() {
   const { token, tenant, user } = useAuth()
@@ -9,6 +10,26 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true)
   const [showBroadcastModal, setShowBroadcastModal] = useState(false)
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
+  const [favoriteHrefs, setFavoriteHrefs] = useState<string[]>([])
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN'
+
+  useEffect(() => {
+    setFavoriteHrefs(getFavoriteHrefs(tenant?.id))
+    const onFavUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<string[]>).detail
+      if (Array.isArray(detail)) setFavoriteHrefs(detail)
+      else setFavoriteHrefs(getFavoriteHrefs(tenant?.id))
+    }
+    window.addEventListener(FAVORITES_EVENT, onFavUpdate)
+    return () => window.removeEventListener(FAVORITES_EVENT, onFavUpdate)
+  }, [tenant?.id])
+
+  const handleUnfavorite = (e: React.MouseEvent, href: string) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const next = toggleFavoriteHref(href, tenant?.id)
+    setFavoriteHrefs(next)
+  }
 
   const copyToClipboard = async (text: string, id: string) => {
     try {
@@ -28,38 +49,20 @@ export default function AdminDashboard() {
   const fmt = (n: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n)
 
   const quickStats = stats ? [
-    { label: 'Total Students', value: stats.totalStudents, icon: '👨‍🎓', color: '#6366f1' },
-    { label: 'Total Revenue', value: fmt(stats.totalRevenue || 0), icon: '💰', color: '#10b981' },
-    { label: "Today's Collection", value: fmt(stats.thisMonthRevenue || 0), icon: '📈', color: '#f59e0b' },
-    { label: 'Outstanding', value: fmt(stats.totalOutstanding || 0), icon: '⚠️', color: '#ef4444' },
-    { label: 'Teachers', value: stats.totalTeachers, icon: '👩‍🏫', color: '#8b5cf6' },
-    { label: 'Active Students', value: stats.activeStudents, icon: '✅', color: '#06b6d4' },
+    { label: 'Total Students', value: stats.totalStudents, icon: '👨‍🎓', color: '#818cf8', bg: 'linear-gradient(135deg, rgba(99,102,241,0.22), rgba(79,70,229,0.06))' },
+    { label: 'Total Revenue', value: fmt(stats.totalRevenue || 0), icon: '💰', color: '#34d399', bg: 'linear-gradient(135deg, rgba(16,185,129,0.22), rgba(5,150,105,0.06))' },
+    { label: "Today's Collection", value: fmt(stats.thisMonthRevenue || 0), icon: '📈', color: '#fbbf24', bg: 'linear-gradient(135deg, rgba(245,158,11,0.22), rgba(217,119,6,0.06))' },
+    { label: 'Outstanding', value: fmt(stats.totalOutstanding || 0), icon: '⚠️', color: '#f87171', bg: 'linear-gradient(135deg, rgba(239,68,68,0.22), rgba(220,38,38,0.06))' },
+    { label: 'Teachers', value: stats.totalTeachers, icon: '👩‍🏫', color: '#f472b6', bg: 'linear-gradient(135deg, rgba(236,72,153,0.22), rgba(219,39,119,0.06))' },
+    { label: 'Active Students', value: stats.activeStudents, icon: '✅', color: '#22d3ee', bg: 'linear-gradient(135deg, rgba(6,182,212,0.22), rgba(8,145,178,0.06))' },
   ] : []
 
-  const actionButtons = [
-    { href: '/dashboard/students', icon: '👨‍🎓', label: 'All Students', color: '#6366f1', bg: 'rgba(99,102,241,0.1)' },
-    { href: '/dashboard/students/add', icon: '➕', label: 'Add Student', color: '#10b981', bg: 'rgba(16,185,129,0.1)' },
-    { href: '/dashboard/fees', icon: '💰', label: 'Fee Management', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)' },
-    { href: '/dashboard/attendance', icon: '✅', label: 'Attendance', color: '#06b6d4', bg: 'rgba(6,182,212,0.1)' },
-    { href: '/dashboard/courses', icon: '🏫', label: 'Classes & Batches', color: '#8b5cf6', bg: 'rgba(139,92,246,0.1)' },
-    { href: '/dashboard/teachers', icon: '👩‍🏫', label: 'Teachers', color: '#ec4899', bg: 'rgba(236,72,153,0.1)' },
-    { href: '/dashboard/notices', icon: '📢', label: 'Publish Notice', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)' },
-    { href: '/dashboard/reports', icon: '📊', label: 'Reports', color: '#10b981', bg: 'rgba(16,185,129,0.1)' },
-    { href: '/dashboard/expenses', icon: '📉', label: 'Expenses', color: '#ef4444', bg: 'rgba(239,68,68,0.1)' },
-    { href: '/dashboard/leads', icon: '📋', label: 'Leads', color: '#6366f1', bg: 'rgba(99,102,241,0.1)' },
-    { href: '/dashboard/analytics', icon: '📈', label: 'Analytics', color: '#8b5cf6', bg: 'rgba(139,92,246,0.1)' },
-    { href: '/dashboard/profile', icon: '🏢', label: 'School Profile', color: '#94a3b8', bg: 'rgba(148,163,184,0.1)' },
-  ]
-
-  if (user?.role === 'SUPER_ADMIN' || user?.role === 'COACHING_ADMIN') {
-      const idx = actionButtons.findIndex(a => a.href === '/dashboard/analytics')
-      actionButtons.splice(idx !== -1 ? idx + 1 : actionButtons.length, 0, { href: '/dashboard/super-admin/manage-admins', icon: '👥', label: 'Manage Admins', color: '#10b981', bg: 'rgba(16,185,129,0.1)' })
-  }
+  const actionButtons = favoriteHrefs.map(getQuickActionDef)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Welcome Banner */}
-      <div style={{ background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)', borderRadius: '16px', padding: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+      <div style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 48%, #ec4899 100%)', borderRadius: '20px', padding: '26px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', boxShadow: '0 14px 40px rgba(99, 102, 241, 0.28)', border: '1px solid rgba(255,255,255,0.16)' }}>
         <div>
           <div style={{ fontSize: '22px', fontWeight: '800', color: 'white' }}>{tenant?.name || 'School'} Dashboard 🏫</div>
           <div style={{ fontSize: '14px', color: 'rgba(255,255,255,0.8)', marginTop: '4px' }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
@@ -107,32 +110,108 @@ export default function AdminDashboard() {
 
       {/* Quick Stats */}
       {!loading && quickStats.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '14px' }}>
           {quickStats.map(s => (
-            <div key={s.label} style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', borderRadius: '14px', padding: '14px', textAlign: 'center' }}>
-              <div style={{ fontSize: '24px', marginBottom: '6px' }}>{s.icon}</div>
-              <div style={{ fontSize: '16px', fontWeight: '800', color: s.color }}>{s.value}</div>
-              <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px', fontWeight: '600' }}>{s.label}</div>
+            <div key={s.label} style={{ background: s.bg, border: `1px solid ${s.color}38`, borderRadius: '16px', padding: '16px', textAlign: 'center', boxShadow: `0 6px 20px ${s.color}14` }}>
+              <div style={{ fontSize: '26px', marginBottom: '6px' }}>{s.icon}</div>
+              <div style={{ fontSize: '18px', fontWeight: '900', color: s.color }}>{s.value}</div>
+              <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '3px', fontWeight: '600' }}>{s.label}</div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Action Buttons Grid */}
+      {/* Action Buttons Grid (Super Admin Favourites) */}
       <div>
-        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '12px' }}>Quick Actions</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-          {actionButtons.map(a => (
-            <Link key={a.href} href={a.href} style={{ textDecoration: 'none' }}>
-              <div style={{ background: a.bg, border: `1px solid ${a.color}30`, borderRadius: '14px', padding: '16px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '8px', cursor: 'pointer', transition: 'transform 0.15s' }}
-                onMouseEnter={e => (e.currentTarget.style.transform = 'translateY(-2px)')}
-                onMouseLeave={e => (e.currentTarget.style.transform = 'translateY(0)')}>
-                <div style={{ fontSize: '26px' }}>{a.icon}</div>
-                <div style={{ fontSize: '11px', fontWeight: '600', color: a.color, lineHeight: '1.3' }}>{a.label}</div>
-              </div>
-            </Link>
-          ))}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+          <div style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span>⚡ Quick Actions</span>
+            <span style={{ fontSize: '11px', fontWeight: '700', padding: '2px 10px', borderRadius: '999px', background: 'linear-gradient(135deg, rgba(250,204,21,0.18), rgba(249,115,22,0.15))', color: '#fde047', border: '1px solid rgba(250,204,21,0.35)' }}>
+              ★ {actionButtons.length} Pinned
+            </span>
+          </div>
+          {isSuperAdmin && (
+            <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+              Sidebar me ★/☆ se buttons add ya remove karein
+            </div>
+          )}
         </div>
+        {actionButtons.length === 0 ? (
+          <div style={{ background: 'var(--surface)', border: '1px dashed rgba(129,140,248,0.35)', borderRadius: '16px', padding: '28px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+            Abhi koi Quick Action pinned nahi hai. Sidebar mein kisi bhi module ke saamne <strong style={{ color: '#facc15' }}>☆</strong> par click karke yahan pin karein.
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '14px' }}>
+            {actionButtons.map(a => (
+              <Link key={a.href} href={a.href} style={{ textDecoration: 'none', position: 'relative' }}>
+                <div
+                  style={{
+                    background: a.gradient,
+                    border: `1px solid ${a.color}45`,
+                    borderRadius: '16px',
+                    padding: '20px 14px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    textAlign: 'center',
+                    gap: '10px',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    boxShadow: `0 6px 20px ${a.shadow}`,
+                    position: 'relative',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.transform = 'translateY(-3px)'
+                    e.currentTarget.style.boxShadow = `0 10px 28px ${a.shadow}`
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.transform = 'translateY(0)'
+                    e.currentTarget.style.boxShadow = `0 6px 20px ${a.shadow}`
+                  }}
+                >
+                  {isSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={(e) => handleUnfavorite(e, a.href)}
+                      title="Unfavourite (remove from Quick Actions)"
+                      style={{
+                        position: 'absolute',
+                        top: '8px',
+                        right: '8px',
+                        background: 'rgba(0,0,0,0.28)',
+                        border: '1px solid rgba(250,204,21,0.45)',
+                        color: '#facc15',
+                        borderRadius: '6px',
+                        width: '24px',
+                        height: '24px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        padding: 0,
+                      }}
+                    >
+                      ★
+                    </button>
+                  )}
+                  <div style={{
+                    width: '48px',
+                    height: '48px',
+                    borderRadius: '14px',
+                    background: `${a.color}25`,
+                    border: `1px solid ${a.color}55`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '24px',
+                  }}>{a.icon}</div>
+                  <div style={{ fontSize: '12.5px', fontWeight: '700', color: '#f8fafc', lineHeight: '1.3' }}>{a.label}</div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* BROADCAST MODAL */}
