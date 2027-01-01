@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import DateInput from '@/components/DateInput'
+import { InviteModal, InviteTarget } from '@/components/InviteModal'
 
 /* ═══════════════════════════════════════════════
    Types
@@ -77,7 +78,7 @@ const MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'Jul
    Component
 ═══════════════════════════════════════════════ */
 export default function StaffManagementPage() {
-    const { token, user } = useAuth()
+    const { token, user, tenant } = useAuth()
     const isSuperAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'COACHING_ADMIN'
 
     // ── Core data ──────────────────────────────
@@ -102,6 +103,7 @@ export default function StaffManagementPage() {
     const [selectedLeave, setSelectedLeave] = useState<Leave | null>(null)
 
     const [staffForm, setStaffForm] = useState({ name: '', email: '', phone: '', subject: '', salary: '', joinDate: new Date().toISOString().split('T')[0] })
+    const [inviteTarget, setInviteTarget] = useState<InviteTarget | null>(null)
     const [ttForm, setTtForm] = useState({ teacherId: '', courseId: '', batchId: '', subject: '', dayOfWeek: '1', startTime: '09:00', endTime: '10:00' })
 
     // Attendance filter
@@ -456,6 +458,20 @@ export default function StaffManagementPage() {
                                                         </button>
                                                         <button onClick={() => { setSelectedStaff(t); setModal('deleteStaff') }} className="btn btn-secondary btn-sm" style={{ color: '#ef4444' }}>🗑️</button>
                                                         <a href={`https://wa.me/91${t.phone.replace(/\D/g, '')}`} target="_blank" className="btn btn-secondary btn-sm" style={{ color: '#25d366', textDecoration: 'none' }}>💬</a>
+                                                        <button
+                                                            onClick={() => setInviteTarget({
+                                                                role: 'TEACHER',
+                                                                targetName: t.name,
+                                                                targetPhone: t.phone,
+                                                                targetEmail: t.email || '',
+                                                                teacherId: t.id,
+                                                            })}
+                                                            className="btn btn-sm"
+                                                            style={{ background: 'linear-gradient(135deg, #6366f1, #ec4899)', color: 'white', border: 'none' }}
+                                                            title="Send 15-min Staff Invite Link (WhatsApp / SMS)"
+                                                        >
+                                                            🔗
+                                                        </button>
                                                     </div>
                                                 </td>
                                             )}
@@ -947,6 +963,13 @@ export default function StaffManagementPage() {
                     </form>
                 </ModalOverlay>
             )}
+            <InviteModal
+                isOpen={!!inviteTarget}
+                onClose={() => setInviteTarget(null)}
+                target={inviteTarget}
+                token={token}
+                schoolName={tenant?.name}
+            />
         </div>
     )
 }

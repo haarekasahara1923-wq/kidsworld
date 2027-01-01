@@ -8,6 +8,7 @@ import { formatDate, formatCurrency, convertDateToWords, cleanGovtId } from '@/l
 import { StudentIdCard } from '@/components/StudentIdCard'
 import CameraCaptureModal from '@/components/CameraCaptureModal'
 import { requestCameraStream } from '@/lib/camera'
+import { InviteModal, InviteTarget } from '@/components/InviteModal'
 
 interface Student {
     id: string
@@ -71,6 +72,7 @@ export default function StudentsPage() {
     const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
     const [isEditing, setIsEditing] = useState(false)
     const [editForm, setEditForm] = useState<any>({})
+    const [inviteTarget, setInviteTarget] = useState<InviteTarget | null>(null)
     const [actionLoading, setActionLoading] = useState(false)
     const [showIdCardModal, setShowIdCardModal] = useState(false)
     const [cameraOpen, setCameraOpen] = useState(false)
@@ -1848,7 +1850,23 @@ export default function StudentsPage() {
                                                     <div style={{ display: 'flex', gap: '6px' }}>
                                                         <button onClick={() => setSelectedStudent(s)} className="btn btn-secondary btn-sm" title="View">👁️</button>
                                                         {canEditOrDelete && (
-                                                            <button onClick={() => startEditStudent(s)} className="btn btn-secondary btn-sm" title="Edit">✏️</button>
+                                                            <>
+                                                                <button onClick={() => startEditStudent(s)} className="btn btn-secondary btn-sm" title="Edit">✏️</button>
+                                                                <button
+                                                                    onClick={() => setInviteTarget({
+                                                                        role: 'PARENT',
+                                                                        targetName: s.fatherName || `${s.fullName} (Parent)`,
+                                                                        targetPhone: s.parentPhone || s.phone,
+                                                                        studentId: s.id,
+                                                                        studentName: s.fullName,
+                                                                    })}
+                                                                    className="btn btn-sm"
+                                                                    style={{ background: 'linear-gradient(135deg, #25d366, #128c7e)', color: 'white', border: 'none' }}
+                                                                    title="Send 15-min Parent Invite Link (WhatsApp / SMS)"
+                                                                >
+                                                                    🔗
+                                                                </button>
+                                                            </>
                                                         )}
                                                     </div>
                                                 </td>
@@ -2210,6 +2228,22 @@ export default function StudentsPage() {
                                                         </>
                                                     )}
                                                     <a href={`https://wa.me/${s.parentPhone?.replace(/\D/g, '') || s.phone?.replace(/\D/g, '')}`} target="_blank" className="btn btn-sm" style={{ background: '#25d366', color: 'white', textDecoration: 'none' }} title="WhatsApp">💬</a>
+                                                    {canEditOrDelete && (
+                                                        <button
+                                                            onClick={() => setInviteTarget({
+                                                                role: 'PARENT',
+                                                                targetName: s.fatherName || `${s.fullName} (Parent)`,
+                                                                targetPhone: s.parentPhone || s.phone,
+                                                                studentId: s.id,
+                                                                studentName: s.fullName,
+                                                            })}
+                                                            className="btn btn-sm"
+                                                            style={{ background: 'linear-gradient(135deg, #6366f1, #ec4899)', color: 'white', border: 'none' }}
+                                                            title="Send 15-min Parent Invite Link"
+                                                        >
+                                                            🔗
+                                                        </button>
+                                                    )}
                                                 </div>
                                             </td>
                                         </tr>
@@ -2792,6 +2826,34 @@ export default function StudentsPage() {
                                     <button onClick={() => startEditStudent(selectedStudent)} className="btn btn-secondary">✏️ Edit Details</button>
                                 )}
                                 <button onClick={() => setShowIdCardModal(true)} className="btn btn-secondary" style={{ background: 'rgba(99,102,241,0.15)', color: '#818cf8', borderColor: 'rgba(99,102,241,0.35)' }}>🪪 ID Card</button>
+                                {canEditOrDelete && (
+                                    <>
+                                        <button
+                                            onClick={() => setInviteTarget({
+                                                role: 'PARENT',
+                                                targetName: selectedStudent.fatherName || `${selectedStudent.fullName} (Parent)`,
+                                                targetPhone: selectedStudent.parentPhone || selectedStudent.phone,
+                                                studentId: selectedStudent.id,
+                                                studentName: selectedStudent.fullName,
+                                            })}
+                                            className="btn btn-emerald"
+                                        >
+                                            🔗 Invite Parent
+                                        </button>
+                                        <button
+                                            onClick={() => setInviteTarget({
+                                                role: 'STUDENT',
+                                                targetName: selectedStudent.fullName,
+                                                targetPhone: selectedStudent.phone,
+                                                targetEmail: selectedStudent.email,
+                                                studentId: selectedStudent.id,
+                                            })}
+                                            className="btn btn-cyan"
+                                        >
+                                            🔗 Invite Student
+                                        </button>
+                                    </>
+                                )}
                                 <button onClick={() => downloadPDF('admission-form-content', `${selectedStudent.fullName}_Admission_Form`)} className="btn btn-primary">📄 Admission Form</button>
                                 <a href={`https://wa.me/${(selectedStudent.parentPhone || selectedStudent.phone)?.replace(/\D/g, '')}?text=Dear Parent, This is regarding ${selectedStudent.fullName} from our school.`} target="_blank" className="btn btn-success">💬 WhatsApp Parent</a>
                                 <button onClick={() => setSelectedStudent(null)} className="btn btn-secondary">Close</button>
@@ -2802,6 +2864,13 @@ export default function StudentsPage() {
             )}
 
             {/* Live Camera Capture Modal */}
+            <InviteModal
+                isOpen={!!inviteTarget}
+                onClose={() => setInviteTarget(null)}
+                target={inviteTarget}
+                token={token}
+                schoolName={tenant?.name}
+            />
             <CameraCaptureModal
                 open={cameraOpen}
                 initialStream={cameraStream}

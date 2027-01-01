@@ -736,6 +736,31 @@ function DashboardHeader({
                     <SuperAdminSwitcher token={token} />
                 )}
 
+                {/* Integrated School WhatsApp Icon (from ENV / School Profile) */}
+                {(process.env.NEXT_PUBLIC_SCHOOL_WHATSAPP || tenant?.phone) && (
+                    <a
+                        href={`https://wa.me/${(process.env.NEXT_PUBLIC_SCHOOL_WHATSAPP || tenant?.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="School Official WhatsApp"
+                        style={{
+                            width: '36px',
+                            height: '36px',
+                            background: 'linear-gradient(135deg, rgba(37, 211, 102, 0.22), rgba(18, 140, 126, 0.22))',
+                            border: '1px solid rgba(37, 211, 102, 0.45)',
+                            borderRadius: '10px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            textDecoration: 'none',
+                            fontSize: '16px',
+                            flexShrink: 0,
+                        }}
+                    >
+                        💬
+                    </a>
+                )}
+
                 <Link href="/dashboard/notices" style={{ position: 'relative', textDecoration: 'none' }}>
                     <div className="bell-icon" style={{ width: '36px', height: '36px', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '15px' }}>
                         🔔

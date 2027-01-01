@@ -2,28 +2,62 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { hashPassword, signAccessToken, signRefreshToken } from '@/lib/auth'
 
-// These roles can ONLY be created by super admin, not via self-registration
 const ADMIN_ONLY_ROLES = ['ADMIN_OPERATION', 'ADMIN_LIBRARY', 'ADMIN_SPORTS', 'ADMIN_TRANSPORT', 'COACHING_ADMIN']
 
 export async function POST(req: NextRequest) {
     try {
         const body = await req.json()
-        const { name, email, password, phone, role, tenantId, schoolCode } = body
+        const { name, email, password, phone, inviteToken } = body
 
-        if (!name || !email || !password) {
+        // STRICT INVITE-ONLY SECURITY:
+        // Only recorded Parents, Students, Teachers, and Drivers with a valid 15-minute single-use invite link can sign up.
+        if (!inviteToken || typeof inviteToken !== 'string') {
+            return NextResponse.json(
+                { error: 'Registration is invite-only. Please use the 15-minute invite link sent by your school administration.' },
+                { status: 403 }
+            )
+        }
+
+        const invite = await prisma.inviteToken.findUnique({
+            where: { token: inviteToken.trim() },
+            include: { tenant: true },
+        })
+
+        if (!invite) {
+            return NextResponse.json({ error: 'Invalid invite link. Please request a fresh invite from your school.' }, { status: 403 })
+        }
+
+        if (invite.used) {
+            return NextResponse.json({ error: 'This invite link has already been used. Please request a new invite if needed.' }, { status: 403 })
+        }
+
+        if (new Date(invite.expiresAt) <= new Date()) {
+            return NextResponse.json({ error: 'This invite link has expired (15-minute validity). Please ask your school admin for a new invite link.' }, { status: 403 })
+        }
+
+        const school = invite.tenant
+        if (!school || !school.isActive) {
+            return NextResponse.json({ error: 'This school account is currently inactive. Please contact administration.' }, { status: 403 })
+        }
+
+        const userRole = invite.role
+        if (ADMIN_ONLY_ROLES.includes(userRole)) {
+            return NextResponse.json({ error: 'Admin accounts are created by the Super Admin.' }, { status: 403 })
+        }
+
+        const resolvedName = (invite.targetName || name || '').trim()
+        const rawIdentifier = (email || invite.targetEmail || phone || invite.targetPhone || '').trim()
+        if (!resolvedName || !rawIdentifier || !password) {
             return NextResponse.json({ error: 'Name, email/phone, and password are required' }, { status: 400 })
         }
 
-        const userRole = role || 'STUDENT'
-
-        // Block sub-admin self-registration
-        if (ADMIN_ONLY_ROLES.includes(userRole)) {
-            return NextResponse.json({ error: 'Admin accounts are created by the Super Admin. Please contact your school administration.' }, { status: 403 })
+        if (String(password).length < 6) {
+            return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
         }
 
-        const isRealEmail = email.includes('@') && !email.includes('@udba.local')
-        const resolvedEmail = isRealEmail ? email.toLowerCase() : `${phone || email}@udba.local`
-        const resolvedPhone = phone || (isRealEmail ? undefined : email)
+        const isRealEmail = rawIdentifier.includes('@') && !rawIdentifier.includes('@udba.local')
+        const resolvedEmail = isRealEmail ? rawIdentifier.toLowerCase() : `${phone || invite.targetPhone || rawIdentifier}@udba.local`
+        const resolvedPhone = phone || invite.targetPhone || (isRealEmail ? undefined : rawIdentifier)
 
         const existingUser = await prisma.user.findFirst({
             where: {
@@ -34,50 +68,19 @@ export async function POST(req: NextRequest) {
             }
         })
         if (existingUser) {
-            return NextResponse.json({ error: 'An account with this email/phone already exists' }, { status: 409 })
+            return NextResponse.json({ error: 'An account with this email/phone already exists. Please login instead.' }, { status: 409 })
         }
 
         const hashedPassword = await hashPassword(password)
-
-        let school = null
-
-        // 1. Try schoolCode first (new preferred method)
-        if (schoolCode) {
-            school = await prisma.tenant.findUnique({ where: { schoolCode: schoolCode.trim().toUpperCase() } })
-            if (!school) {
-                return NextResponse.json({ error: 'Invalid School ID. Please check the School ID provided by your school administration.' }, { status: 404 })
-            }
-        }
-
-        // 2. Try tenantId
-        if (!school && tenantId) {
-            school = await prisma.tenant.findUnique({ where: { id: tenantId } })
-        }
-
-        // 3. Legacy single-school support (env var)
-        if (!school) {
-            const schoolSlug = process.env.NEXT_PUBLIC_SCHOOL_SLUG
-            if (schoolSlug) {
-                school = await prisma.tenant.findFirst({ where: { slug: schoolSlug } })
-            }
-        }
-
-        // 4. Fallback to first available school
-        if (!school) {
-            school = await prisma.tenant.findFirst()
-        }
-
-        if (!school) {
-            return NextResponse.json({ error: 'School configuration not found. Please contact administration.' }, { status: 404 })
-        }
-
-        if (!school.isActive) {
-            return NextResponse.json({ error: 'This school account is currently inactive. Please contact administration.' }, { status: 403 })
-        }
-
         const resolvedTenantId = school.id
 
         const result = await prisma.$transaction(async (tx) => {
+            // Re-verify inside transaction to prevent race condition double-use
+            const freshInvite = await tx.inviteToken.findUnique({ where: { id: invite.id } })
+            if (!freshInvite || freshInvite.used || new Date(freshInvite.expiresAt) <= new Date()) {
+                throw new Error('INVITE_INVALID')
+            }
+
             const user = await tx.user.create({
                 data: {
                     tenantId: resolvedTenantId,
@@ -85,82 +88,102 @@ export async function POST(req: NextRequest) {
                     phone: resolvedPhone || null,
                     password: hashedPassword,
                     plainPassword: password,
-                    name,
+                    name: resolvedName,
                     role: userRole as any,
                     isActive: true,
                 }
             })
 
-            let studentId = null
-
-            let parentProfile = null
-            let teacherProfile = null
+            let studentId: string | null = null
+            let parentProfile: any = null
+            let teacherProfile: any = null
 
             if (userRole === 'STUDENT') {
-                const existingStudent = await tx.student.findFirst({
-                    where: {
-                        tenantId: resolvedTenantId,
-                        OR: [
-                            { email: resolvedEmail },
-                            ...(resolvedPhone ? [{ phone: resolvedPhone }] : []),
-                        ]
-                    }
-                })
-
-                if (existingStudent) {
-                    await tx.student.update({ where: { id: existingStudent.id }, data: { userId: user.id } })
-                    studentId = existingStudent.id
+                if (invite.studentId) {
+                    await tx.student.update({
+                        where: { id: invite.studentId },
+                        data: { userId: user.id },
+                    })
+                    studentId = invite.studentId
                 } else {
-                    let dummyCourse = await tx.course.findFirst({ where: { tenantId: resolvedTenantId } })
-                    if (!dummyCourse) {
-                        dummyCourse = await tx.course.create({ data: { tenantId: resolvedTenantId, name: 'Class 10' } })
-                    }
-                    let dummyBatch = await tx.batch.findFirst({ where: { tenantId: resolvedTenantId } })
-                    if (!dummyBatch) {
-                        dummyBatch = await tx.batch.create({ data: { tenantId: resolvedTenantId, courseId: dummyCourse.id, name: 'Section A' } })
-                    }
-                    const newStudent = await tx.student.create({
-                        data: {
+                    const existingStudent = await tx.student.findFirst({
+                        where: {
                             tenantId: resolvedTenantId,
-                            userId: user.id,
-                            fullName: name,
-                            phone: resolvedPhone || "",
-                            courseId: dummyCourse.id,
-                            batchId: dummyBatch.id,
-                            status: 'ACTIVE',
+                            OR: [
+                                { email: resolvedEmail },
+                                ...(resolvedPhone ? [{ phone: resolvedPhone }] : []),
+                            ]
                         }
                     })
-                    studentId = newStudent.id
+                    if (existingStudent) {
+                        await tx.student.update({ where: { id: existingStudent.id }, data: { userId: user.id } })
+                        studentId = existingStudent.id
+                    }
                 }
             } else if (userRole === 'PARENT') {
+                // Auto-link the invited student (and any siblings in their siblingGroupId)
+                const connectIds: string[] = []
+                if (invite.studentId) {
+                    connectIds.push(invite.studentId)
+                    const invitedStudent = await tx.student.findUnique({
+                        where: { id: invite.studentId },
+                        select: { siblingGroupId: true },
+                    })
+                    if (invitedStudent?.siblingGroupId) {
+                        const siblings = await tx.student.findMany({
+                            where: { tenantId: resolvedTenantId, siblingGroupId: invitedStudent.siblingGroupId },
+                            select: { id: true },
+                        })
+                        siblings.forEach(s => {
+                            if (!connectIds.includes(s.id)) connectIds.push(s.id)
+                        })
+                    }
+                }
+
                 parentProfile = await tx.parentProfile.create({
                     data: {
                         tenantId: resolvedTenantId,
                         userId: user.id,
-                        name,
+                        name: resolvedName,
                         phone: resolvedPhone || null,
+                        ...(connectIds.length > 0
+                            ? { children: { connect: connectIds.map(id => ({ id })) } }
+                            : {}),
                     }
                 })
             } else if (userRole === 'TEACHER') {
-                teacherProfile = await tx.teacher.create({
-                    data: {
-                        tenantId: resolvedTenantId,
-                        userId: user.id,
-                        name,
-                        email: resolvedEmail,
-                        phone: resolvedPhone || "",
-                    }
-                })
+                if (invite.teacherId) {
+                    teacherProfile = await tx.teacher.update({
+                        where: { id: invite.teacherId },
+                        data: { userId: user.id },
+                    })
+                } else {
+                    teacherProfile = await tx.teacher.create({
+                        data: {
+                            tenantId: resolvedTenantId,
+                            userId: user.id,
+                            name: resolvedName,
+                            email: resolvedEmail,
+                            phone: resolvedPhone || '',
+                        }
+                    })
+                }
             } else if (userRole === 'DRIVER') {
                 await tx.driverProfile.create({
                     data: {
                         tenantId: resolvedTenantId,
                         userId: user.id,
                         phone: resolvedPhone || null,
-                        isActive: true
+                        isActive: true,
                     }
                 })
             }
+
+            // Mark invite token as used immediately
+            await tx.inviteToken.update({
+                where: { id: invite.id },
+                data: { used: true, usedAt: new Date() },
+            })
 
             return { tenant: school, user, studentId, teacherProfile, parentProfile }
         })
@@ -174,19 +197,29 @@ export async function POST(req: NextRequest) {
             message: 'Registration successful',
             accessToken,
             refreshToken,
-            user: { 
-                id: result.user.id, 
-                name, 
-                email: resolvedEmail, 
-                role: userRole, 
-                tenantId: resolvedTenantId, 
+            user: {
+                id: result.user.id,
+                name: resolvedName,
+                email: resolvedEmail,
+                role: userRole,
+                tenantId: resolvedTenantId,
                 studentId: result.studentId || null,
                 teacherProfile: result.teacherProfile || null,
-                parentProfile: result.parentProfile || null
+                parentProfile: result.parentProfile || null,
             },
-            tenant: { id: school.id, name: school.name, themeColor: school.themeColor, schoolCode: school.schoolCode, registrationCode: school.registrationCode, diseCode: school.diseCode },
+            tenant: {
+                id: school.id,
+                name: school.name,
+                themeColor: school.themeColor,
+                schoolCode: school.schoolCode,
+                registrationCode: school.registrationCode,
+                diseCode: school.diseCode,
+            },
         }, { status: 201 })
-    } catch (error) {
+    } catch (error: any) {
+        if (error?.message === 'INVITE_INVALID') {
+            return NextResponse.json({ error: 'Invite link is invalid or expired.' }, { status: 403 })
+        }
         console.error('Register error:', error)
         return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
     }
