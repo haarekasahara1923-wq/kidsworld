@@ -73,6 +73,14 @@ export const ALL_QUICK_ACTIONS: QuickActionDef[] = [
     shadow: 'rgba(236,72,153,0.25)',
   },
   {
+    href: '/dashboard/id-cards',
+    icon: '🪪',
+    label: 'ID Cards',
+    color: '#38bdf8',
+    gradient: 'linear-gradient(135deg, rgba(14,165,233,0.24), rgba(79,70,229,0.1))',
+    shadow: 'rgba(14,165,233,0.28)',
+  },
+  {
     href: '/dashboard/attendance',
     icon: '✅',
     label: 'Attendance',
@@ -236,13 +244,13 @@ export const ALL_QUICK_ACTIONS: QuickActionDef[] = [
 
 export const DEFAULT_FAVORITE_HREFS = [
   '/dashboard/students/add',
+  '/dashboard/id-cards',
   '/dashboard/fees',
   '/dashboard/attendance',
   '/dashboard/students',
   '/dashboard/teachers',
   '/dashboard/notices',
   '/dashboard/reports',
-  '/dashboard/profile',
 ]
 
 export const FAVORITES_EVENT = 'kw-favorites-updated'

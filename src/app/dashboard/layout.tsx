@@ -21,6 +21,7 @@ const navItems = [
             { href: '/dashboard/students', icon: '👨‍🎓', label: 'All Students' },
             { href: '/dashboard/students/add', icon: '➕', label: 'Add Student' },
             { href: '/dashboard/students/tc', icon: '📄', label: 'Generate TC' },
+            { href: '/dashboard/id-cards', icon: '🪪', label: 'ID Cards' },
             { href: '/dashboard/attendance', icon: '✅', label: 'Attendance' },
         ]
     },
@@ -69,6 +70,7 @@ const adminOperationNav = [
             { href: '/dashboard/students', icon: '👨‍🎓', label: 'All Students' },
             { href: '/dashboard/students/add', icon: '➕', label: 'Add Student' },
             { href: '/dashboard/students/tc', icon: '📄', label: 'Generate TC' },
+            { href: '/dashboard/id-cards', icon: '🪪', label: 'ID Cards' },
             { href: '/dashboard/attendance', icon: '✅', label: 'Attendance' },
         ]
     },
@@ -588,6 +590,7 @@ function DashboardHeader({
             '/dashboard/students': 'Students',
             '/dashboard/students/add': 'Add Student',
             '/dashboard/students/tc': 'Transfer Certificate',
+            '/dashboard/id-cards': 'Student ID Cards',
             '/dashboard/attendance': 'Attendance',
             '/dashboard/courses': 'Classes & Batches',
             '/dashboard/mock-tests': 'Mock Tests',

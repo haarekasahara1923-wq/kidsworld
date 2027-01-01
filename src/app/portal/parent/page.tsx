@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { BirthdayCertificateModal } from '@/components/BirthdayCertificateModal'
 import { StudentIdCard } from '@/components/StudentIdCard'
+import { downloadSingleIdCardPDF } from '@/lib/idCardPdf'
 
 
 export default function ParentHome() {
@@ -125,7 +126,10 @@ export default function ParentHome() {
                     <div style={{ fontSize: '15px', fontWeight: '700', color: 'white' }}>{child.fullName}</div>
                     <div style={{ fontSize: '12px', color: '#64748b' }}>{child.course?.name} • {child.batch?.name}</div>
                   </div>
-                  <button onClick={() => setIdCardChild(child)} style={{ background: '#334155', border: 'none', color: 'white', padding: '6px 12px', borderRadius: '8px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>🪪 ID Card</button>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <button onClick={() => setIdCardChild(child)} style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', border: 'none', color: 'white', padding: '6px 10px', borderRadius: '8px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>🪪 View ID Card</button>
+                    <button onClick={() => downloadSingleIdCardPDF(child, profile?.tenant || tenant)} style={{ background: 'linear-gradient(135deg, #06b6d4, #2563eb)', border: 'none', color: 'white', padding: '6px 10px', borderRadius: '8px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>📥 PDF</button>
+                  </div>
                 </div>
                 <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
                   <div style={{ flex: 1, background: '#0f172a', borderRadius: '10px', padding: '10px', textAlign: 'center' }}>
@@ -193,7 +197,7 @@ export default function ParentHome() {
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
           <div style={{ position: 'relative' }}>
             <button onClick={() => setIdCardChild(null)} style={{ position: 'absolute', top: '-40px', right: 0, background: 'none', border: 'none', color: 'white', fontSize: '30px', cursor: 'pointer' }}>&times;</button>
-            <StudentIdCard student={idCardChild} school={tenant} />
+            <StudentIdCard student={idCardChild} school={profile?.tenant || tenant} />
           </div>
         </div>
       )}
